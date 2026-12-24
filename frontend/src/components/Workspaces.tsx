@@ -10,6 +10,7 @@ import { HospitalConsole } from './Hospital'
 import { CaseView } from './CaseView'
 import { Notice, OpenCase, Refresh } from './Controls'
 import { Button } from './ui/button'
+import { BloodRequests, DonorWorkspace } from './Blood'
 
 const names: Record<string, string> = {
   citizen: 'Citizen',
@@ -17,6 +18,8 @@ const names: Record<string, string> = {
   driver: 'Driver',
   hospital: 'Hospital',
   moderator: 'Moderation',
+  blood: 'Request blood',
+  donate: 'Donate',
 }
 function roles(viewer: Viewer) {
   const list: string[] = []
@@ -24,7 +27,7 @@ function roles(viewer: Viewer) {
   if (viewer.providers.some((p) => p.role === 'DRIVER')) list.push('driver')
   if (viewer.hospitals.length) list.push('hospital')
   if (viewer.role === 'MODERATOR') list.push('moderator')
-  if (viewer.role === 'CITIZEN') list.push('citizen')
+  if (viewer.role === 'CITIZEN') list.push('citizen', 'blood', 'donate')
   return list
 }
 
@@ -150,6 +153,10 @@ function Authorized({ session, route }: { session: Session; route: string }) {
         />
       ) : role === 'citizen' ? (
         <a href="#citizen">Request help</a>
+      ) : role === 'blood' ? (
+        <BloodRequests api={api} />
+      ) : role === 'donate' ? (
+        <DonorWorkspace api={api} />
       ) : role === 'dispatcher' ? (
         <Dispatcher api={api} />
       ) : role === 'driver' ? (

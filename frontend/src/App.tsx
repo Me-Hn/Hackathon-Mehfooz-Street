@@ -94,6 +94,8 @@ export function App() {
     citizen: 'Citizen response',
     moderator: 'Report moderation',
     hospital: 'Hospital handoff',
+    blood: 'Request blood',
+    donate: 'Donate blood',
   }
   return (
     <MotionConfig reducedMotion="user">
@@ -111,6 +113,7 @@ export function App() {
           <a className="text-link" href={preview ? '#workspace' : '#preview'}>
             {preview ? 'Staff workspace' : 'Map preview'}
           </a>
+          <a className="text-link blood-link" href="#blood">Blood help</a>
           <a className="workspace-link" href="#citizen">
             Request help <span aria-hidden="true">→</span>
           </a>

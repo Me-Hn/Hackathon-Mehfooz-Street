@@ -140,6 +140,8 @@ h1 { margin-top: 8px; font-size: clamp(30px, 3.4vw, 48px); font-weight: 660; lin
 .form-card h2,.list-panel h2 { font-size:19px; font-weight:650; letter-spacing:-.02em; }
 .form-card h3 { font-size:17px; font-weight:650; }
 label { display:grid; gap:5px; font-size:13px; font-weight:600; }
+.check-row { display:flex; align-items:center; gap:8px; }
+.check-row input { width:auto; }
 input,select,textarea { width:100%; min-width:0; background:white; color:var(--foreground); border:1px solid #c0c5d2; border-radius:5px; padding:9px 10px; font:inherit; font-weight:400; font-size:15px; }
 textarea { min-height:76px; resize:vertical; }
 :focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
@@ -193,6 +195,7 @@ textarea { min-height:76px; resize:vertical; }
   .workspace-link { grid-row:1; grid-column:2; }
   .header-actions button { grid-row:2; grid-column:1; justify-self:start; min-height:32px; padding-block:5px; }
   .header-actions .text-link { grid-row:2; grid-column:2; justify-self:end; }
+  .header-actions .blood-link { grid-row:3; grid-column:1 / -1; justify-self:end; }
   main { padding-top:16px; }
   .console-heading { position:relative; margin-bottom:12px; }
   .local-time { position:absolute; top:0; right:0; }

@@ -4,6 +4,7 @@ import { useAction, useIntent, useResource } from '@/lib/hooks'
 import { demoHospitalId, human, shortId, uuidPattern } from '@/lib/trip'
 import { Notice, Refresh } from './Controls'
 import { Button } from './ui/button'
+import { HospitalBloodRequests } from './Blood'
 
 export type Handoff = {
   alertId: string
@@ -201,6 +202,7 @@ export function HospitalConsole({ api, viewer }: { api: API; viewer: Viewer }) {
         </select>
       </label>
       <Inbox key={id} id={id} api={api} />
+      <HospitalBloodRequests key={'blood-' + id} hospitalId={id} api={api} />
     </>
   )
 }

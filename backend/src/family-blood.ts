@@ -11,7 +11,7 @@ const phone = { type: 'string', pattern: '^[+]?[0-9]{7,15}$' };
 const units = { type: 'integer', minimum: 1 };
 const hospitalLocation = { type: 'string', minLength: 3, maxLength: 160 };
 
-type DonorProfile = { bloodGroup: string; city: string; phone: string; available: boolean };
+type DonorProfile = { bloodGroup: string; city: string; phone: string; available: boolean; consent: true };
 type BloodRequest = {
   bloodGroup: string; units: number; hospitalLocation: string; city: string; contactPhone: string;
 };
@@ -42,8 +42,8 @@ export function registerFamilyBlood(app: FastifyInstance, auth: Authorization, d
     schema: {
       body: {
         type: 'object', additionalProperties: false,
-        required: ['bloodGroup', 'city', 'phone', 'available'],
-        properties: { bloodGroup, city, phone, available: { type: 'boolean' } },
+        required: ['bloodGroup', 'city', 'phone', 'available', 'consent'],
+        properties: { bloodGroup, city, phone, available: { type: 'boolean' }, consent: { const: true } },
       },
     },
   }, (request) => requireDatabase(database).rpc('family_donor_upsert', {

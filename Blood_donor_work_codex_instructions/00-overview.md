@@ -23,7 +23,7 @@ SMS, push services, maps or distance ranking, chat, blood inventory management, 
 - [x] 01 Explore the existing code
 - [x] 02 Data model
 - [x] 03 Backend
-- [ ] 04 Screens
+- [x] 04 Screens
 - [ ] 05 Test and finish
 
 ## Notes
@@ -35,3 +35,5 @@ SMS, push services, maps or distance ranking, chat, blood inventory management, 
 - The additive migration ran on Mehfooz Dev. Existing incident count stayed at 6, old blood requests at 0, new tables have RLS, public roles cannot read them or call the RPCs, and backend `/ready` still passed. No new dependency was added.
 - 03: `backend/src/family-blood.ts` adds authenticated donor profile, family request, matching/hospital lists, response, owner list and close routes. The database locks requests for response/closure and checks roles, exact group/city, owner and uniqueness.
 - A rolled-back Dev database scenario passed matching, wrong group/city/unavailable exclusion, donor and hospital responses, duplicate and closed-request rejection, ownership and donor-phone visibility. Test rows stayed at zero. Backend typecheck and all 16 tests passed.
+- 04: Added signed-in requester and donor workspaces plus a hospital blood section, using the existing navigation, forms, actions and refresh pattern. Donors must explicitly consent when saving their profile; the screening disclaimer appears on requester and donor screens.
+- The connected Dev UI passed request creation, matching donor offer, hospital units/contact offer, requester view of both contacts, and Fulfilled closure. Mobile-width layout and checkbox alignment were visually checked.

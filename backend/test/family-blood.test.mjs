@@ -87,6 +87,9 @@ test('family blood routes validate input and pass the authenticated actor to sco
   })).statusCode, 400);
   assert.equal((await send(citizen, 'PUT', '/blood/donor-profile', {
     bloodGroup: 'O+', city: 'Karachi', phone: '+923001111111', available: true,
+  })).statusCode, 400);
+  assert.equal((await send(citizen, 'PUT', '/blood/donor-profile', {
+    bloodGroup: 'O+', city: 'Karachi', phone: '+923001111111', available: true, consent: true,
   })).statusCode, 200);
   assert.equal((await send(citizen, 'GET', '/blood/donor-profile')).statusCode, 200);
   assert.equal((await send(citizen, 'GET', '/blood/requests/mine')).statusCode, 200);
