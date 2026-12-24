@@ -24,7 +24,7 @@ SMS, push services, maps or distance ranking, chat, blood inventory management, 
 - [x] 02 Data model
 - [x] 03 Backend
 - [x] 04 Screens
-- [ ] 05 Test and finish
+- [x] 05 Test and finish
 
 ## Notes
 - 01: React/Vite/TypeScript frontend, Fastify/TypeScript backend, Supabase Auth and PostgreSQL/PostGIS. Run with `npm start` in `backend` and `npm run dev` in `frontend`; backend `npm test`, frontend `npm run typecheck`/`npm run build`, and the disposable integration scenario cover checks.
@@ -37,3 +37,6 @@ SMS, push services, maps or distance ranking, chat, blood inventory management, 
 - A rolled-back Dev database scenario passed matching, wrong group/city/unavailable exclusion, donor and hospital responses, duplicate and closed-request rejection, ownership and donor-phone visibility. Test rows stayed at zero. Backend typecheck and all 16 tests passed.
 - 04: Added signed-in requester and donor workspaces plus a hospital blood section, using the existing navigation, forms, actions and refresh pattern. Donors must explicitly consent when saving their profile; the screening disclaimer appears on requester and donor screens.
 - The connected Dev UI passed request creation, matching donor offer, hospital units/contact offer, requester view of both contacts, and Fulfilled closure. Mobile-width layout and checkbox alignment were visually checked.
+- 05: All five checks passed: the connected UI covered requester/donor/hospital responses, the Dev SQL scenario covered wrong group/city/unavailable exclusions, and the closed request vanished from the donor list and rejected a new response with HTTP 409. A separate connected Dev API run completed ambulance report → dispatch → pickup → hospital alert/acknowledgment → closure; its provider, ambulance and report rows were removed.
+- Built: a family-led blood request flow alongside the unchanged hospital-led flow. Demo: sign in as a CITIZEN, open `#blood` to request, use another CITIZEN at `#donate` to offer, and a hospital member at `#hospital` to offer units and a contact number; the requester sees both responses and closes the request.
+- Known limits: matching is exact blood group and city, with manual refresh/focus updates; screening and cross-matching stay with the hospital. The three test Auth accounts and one fulfilled fictional blood request remain in Mehfooz Dev for demo because the app's service role has no DELETE grant on the family blood tables; their credentials are local in `/tmp/mehfooz-blood-demo-accounts.json` and are not committed. The disposable Docker PostGIS check remained unavailable after an image download error, but the connected Dev tests above passed.
