@@ -5,6 +5,7 @@ import { allowedOrigins } from './config.js';
 import { registerDuplicateReview } from './duplicate-review.js';
 import { registerDispatch } from './dispatch.js';
 import { registerDonorReadiness } from './donor-readiness.js';
+import { registerFamilyBlood } from './family-blood.js';
 import { registerHandoff } from './handoff.js';
 import { registerModeration } from './moderation.js';
 import { registerRealtime } from './realtime.js';
@@ -41,5 +42,6 @@ export function createApp(env = process.env, logger = false) {
   registerHandoff(app, authorization, database, realtime);
   registerModeration(app, authorization, database);
   registerDonorReadiness(app, authorization, database);
+  registerFamilyBlood(app, authorization, database);
   return { app, authorization };
 }

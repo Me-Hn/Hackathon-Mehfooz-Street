@@ -22,7 +22,7 @@ SMS, push services, maps or distance ranking, chat, blood inventory management, 
 ## Progress
 - [x] 01 Explore the existing code
 - [x] 02 Data model
-- [ ] 03 Backend
+- [x] 03 Backend
 - [ ] 04 Screens
 - [ ] 05 Test and finish
 
@@ -33,3 +33,5 @@ SMS, push services, maps or distance ranking, chat, blood inventory management, 
 - Baseline verification: backend 15/15 tests passed, frontend typecheck passed, backend `/health` and `/ready` passed on port 3001, and the fictional ambulance rehearsal completed 11/11 steps in the browser. The connected request-to-hospital path was not replayed; disposable PostGIS integration was blocked by an image download network reset.
 - 02: `20261224182301_family_blood_requests.sql` adds optional city/phone to existing donor profiles and separate family request/response tables. Donor and hospital responses are unique per request, with hospital contact captured on its response; old hospital-led records and routes are untouched.
 - The additive migration ran on Mehfooz Dev. Existing incident count stayed at 6, old blood requests at 0, new tables have RLS, public roles cannot read them or call the RPCs, and backend `/ready` still passed. No new dependency was added.
+- 03: `backend/src/family-blood.ts` adds authenticated donor profile, family request, matching/hospital lists, response, owner list and close routes. The database locks requests for response/closure and checks roles, exact group/city, owner and uniqueness.
+- A rolled-back Dev database scenario passed matching, wrong group/city/unavailable exclusion, donor and hospital responses, duplicate and closed-request rejection, ownership and donor-phone visibility. Test rows stayed at zero. Backend typecheck and all 16 tests passed.
