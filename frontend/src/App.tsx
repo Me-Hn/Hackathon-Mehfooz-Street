@@ -87,7 +87,7 @@ export function App() {
   const preview = route === 'preview'
   const rehearsal = route === 'rehearsal'
   const title: Record<string, string> = {
-    preview: 'Dispatch console',
+    preview: 'Karachi response preview',
     rehearsal: 'Panel rehearsal',
     dispatcher: 'Dispatch console',
     driver: 'Driver workspace',
@@ -127,6 +127,7 @@ export function App() {
               Karachi, Pakistan
             </p>
             <h1>{title[route.split('/')[0]] || 'Operations workspace'}</h1>
+            {preview && <p className="page-description">Follow a fictional ambulance from assignment to pickup and hospital handoff.</p>}
           </div>
           <LocalTime />
         </div>

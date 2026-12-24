@@ -8,7 +8,7 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig(({ mode }) => {
   const rehearsal = mode === 'rehearsal'
   const file = new URL('../.env', import.meta.url)
-  const local = !rehearsal && existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : {}
+  const local = mode === 'development' && existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : {}
   const settings = rehearsal ? {} : process.env
   const publishableKey = settings.VITE_SUPABASE_PUBLISHABLE_KEY ?? local.SUPABASE_PUBLISHABLE_KEY
   if (publishableKey && !publishableKey.startsWith('sb_publishable_')) {

@@ -105,7 +105,6 @@ export default function TripMap({
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<StreetMap | null>(null)
   const [warning, setWarning] = useState('')
-  const [offset, setOffset] = useState(0)
   const pick = useRef(onPick)
   pick.current = onPick
   const boundsKey = JSON.stringify([pickup ?? demoPickup, ...(destination ? [destination] : []), ...path, ...nextPath])
@@ -199,24 +198,9 @@ export default function TripMap({
     observer.observe(container.current)
     return () => observer.disconnect()
   }, [map, fit])
-  // Keep both symbols readable while the ambulance is at a stop.
-  useEffect(() => {
-    if (!map || !ambulance) return
-    const separatePins = () => {
-      const vehicle = map.project(ambulance)
-      const stop = [pickup, destination].find(p => p && map.project(p).dist(vehicle) < 35)
-      if (!stop) return setOffset(0)
-      const target = map.project(stop)
-      const direction = target.x > map.getContainer().clientWidth / 2 ? -1 : 1
-      setOffset(target.x + direction * 40 - vehicle.x)
-    }
-    separatePins()
-    map.on('move', separatePins)
-    return () => { map.off('move', separatePins) }
-  }, [map, ambulance, pickup, destination])
   return (
     <div className="map-block">
-      <div className="map-wrap" style={{ '--vehicle-offset': offset + 'px' } as React.CSSProperties}>
+      <div className="map-wrap">
         <div ref={container} className="street-map" aria-label="Karachi street map" />
         {map && (
           <>

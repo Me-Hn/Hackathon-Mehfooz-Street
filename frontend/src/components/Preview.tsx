@@ -38,7 +38,7 @@ export function Preview() {
               <ListFilter />
               Incident queue
             </h2>
-            <span className="count">1</span>
+            <span className="count" aria-label="1 incident">1</span>
           </div>
           <div className="case-summary">
             <div className="case-meta">
@@ -46,7 +46,7 @@ export function Preview() {
               <span>{snapshot.incidentId}</span>
             </div>
             <h3>Karachi pickup</h3>
-            <p>Fictional dispatch exercise</p>
+            <p>Fictional case · No emergency services connected</p>
             <div className="status-line">
               <span className="dot" />
               {!snapshot.active ? (hospital ? 'At hospital' : 'At pickup') : hospital ? 'To hospital' : 'En route to pickup'}

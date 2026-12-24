@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Clock3, Radio, ShieldCheck } from 'lucide-react'
 import { Button } from './ui/button'
 import { Notice, Refresh } from './Controls'
 import { DuplicateQueue } from './ReviewQueues'
@@ -55,18 +56,18 @@ function OfferRow({
     }, refresh)
   }
   return (
-    <article>
+    <article className="offer-card">
       <div className="case-meta">
-        <span className="tag">{human(offer.status)}</span>
-        <span>{shortId(offer.incident_id)}</span>
+        <span className="tag" data-status={offer.status}>{human(offer.status)}</span>
+        <span>Case {shortId(offer.incident_id)}</span>
       </div>
       <h3>{human(offer.category)}</h3>
-      <p>Ambulance {shortId(offer.ambulance_id)}</p>
+      <p>Ambulance {shortId(offer.ambulance_id)} · Provider {shortId(offer.provider_id)}</p>
       {offer.status === 'ACCEPTED' ? (
         <a href={caseLink('dispatcher', offer.incident_id)}>Open assigned case →</a>
       ) : (
         <>
-          <p>{secondsLeft ? `Offer expires in ${secondsLeft} s` : 'Offer expired. Ask the citizen to retry dispatch.'}</p>
+          <p className="offer-expiry"><Clock3 size={15} aria-hidden="true" />{secondsLeft ? `Decision due in ${secondsLeft} s` : 'Offer expired. Ask the citizen to retry dispatch.'}</p>
           <label>
             Assigned driver ID (optional)
             <input
@@ -80,7 +81,7 @@ function OfferRow({
               Use scenario driver
             </button>
           )}
-          <div className="actions">
+          <div className="actions offer-actions">
             {['ACCEPT', 'BUSY', 'DECLINE'].map((choice) => (
               <Button
                 key={choice}
@@ -110,19 +111,25 @@ export function Dispatcher({ api }: { api: API }) {
   }, [loading, refresh])
 
   return (
-    <div className="staff-columns">
-      <section className="list-panel">
+    <div className="dispatcher-workspace">
+      <div className="dispatcher-summary" aria-label="Dispatch queue summary">
+        <div><Radio size={18} aria-hidden="true" /><span><strong>{queue.data?.filter((offer) => offer.status === 'PENDING').length ?? '—'}</strong> awaiting response</span></div>
+        <p>Offers update automatically every 5 seconds.</p>
+      </div>
+      <div className="staff-columns dispatcher-columns">
+      <section className="list-panel offer-panel">
         <header>
-          <h2>Provider offers</h2>
+          <div><span className="section-kicker">Priority queue</span><h2>Provider decisions</h2></div>
           <Refresh busy={queue.loading} onClick={queue.refresh} />
         </header>
         <Notice>{queue.error || (!queue.data && queue.loading && 'Loading offers…') || message}</Notice>
-        {queue.data?.length === 0 && <p>No active offers.</p>}
+        {queue.data?.length === 0 && <p className="empty-state"><ShieldCheck size={22} aria-hidden="true" /> No provider offers need attention right now.</p>}
         {queue.data?.map((offer) => (
           <OfferRow key={offer.id} api={api} offer={offer} refresh={queue.refresh} notify={setMessage} />
         ))}
       </section>
       <DuplicateQueue api={api} />
+      </div>
     </div>
   )
 }

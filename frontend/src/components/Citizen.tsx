@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LocateFixed } from 'lucide-react'
+import { Check, LocateFixed, MapPin } from 'lucide-react'
 import { MapView } from './MapView'
 import { MobileSheet } from './MobileSheet'
 import { Notice } from './Controls'
@@ -38,7 +38,7 @@ export function Citizen({ api }: { api: API }) {
     <div className="workspace citizen-layout">
       <MobileSheet label="Pickup details">
         <form
-          className="form-card"
+          className="form-card citizen-form"
           onSubmit={(e) => {
             e.preventDefault()
             if (!valid) {
@@ -59,7 +59,20 @@ export function Citizen({ api }: { api: API }) {
             })
           }}
         >
-          <h2>Request help</h2>
+          <div className="citizen-intro">
+            <span className="step-label">Ambulance request</span>
+            <h2>Tell us where to reach you</h2>
+            <p>Choose your pickup point on the map, then add details that help the crew find you.</p>
+          </div>
+          <div className="pickup-status" data-ready={valid} aria-live="polite">
+            {valid ? <Check size={18} aria-hidden="true" /> : <MapPin size={18} aria-hidden="true" />}
+            <span>{valid ? 'Pickup point selected' : 'Pickup point needed'}</span>
+          </div>
+          <Button variant="outline" type="button" onClick={locate}>
+            <LocateFixed size={17} aria-hidden="true" />
+            Use my current location
+          </Button>
+          {geo && <p className="field-help" role="status">{geo}</p>}
           <label>
             Emergency type
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -69,48 +82,52 @@ export function Citizen({ api }: { api: API }) {
             </select>
           </label>
           <label>
-            Landmark or entrance (optional)
+            Nearby landmark or entrance (optional)
             <input
               maxLength={160}
               value={landmark}
               onChange={(e) => setLandmark(e.target.value)}
+              placeholder="e.g. main gate, building name"
             />
           </label>
           <label>
-            Notes (optional)
-            <textarea maxLength={280} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            Details for the response team (optional)
+            <textarea maxLength={280} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Anything important to know before arrival" />
           </label>
-          <div className="fields">
-            {['Longitude', 'Latitude'].map((label, i) => (
-              <label key={label}>
-                {label}
-                <input
-                  type="number"
-                  step="any"
-                  required
-                  min={i ? -90 : -180}
-                  max={i ? 90 : 180}
-                  value={coord[i]}
-                  onChange={(e) => setCoord(coord.map((v, j) => (i === j ? e.target.value : v)))}
-                />
-              </label>
-            ))}
-          </div>
-          <Button variant="outline" type="button" onClick={locate}>
-            <LocateFixed size={16} />
-            Use my location
-          </Button>
-          <Notice>{geo}</Notice>
-          <Button disabled={action.busy}>{action.busy ? 'Sending report…' : 'Send report'}</Button>
+          <details className="coordinate-details">
+            <summary>Enter coordinates manually</summary>
+            <p>Use this if the map or location button is unavailable.</p>
+            <div className="fields">
+              {['Longitude', 'Latitude'].map((label, i) => (
+                <label key={label}>
+                  {label}
+                  <input
+                    type="number"
+                    step="any"
+                    min={i ? -90 : -180}
+                    max={i ? 90 : 180}
+                    value={coord[i]}
+                    onChange={(e) => setCoord(coord.map((v, j) => (i === j ? e.target.value : v)))}
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
+          <Button className="citizen-submit" disabled={action.busy}>{action.busy ? 'Sending request…' : 'Request ambulance'}</Button>
+          <p className="simulation-note">Simulation only. No emergency services are connected.</p>
+          <p className="field-help">After sending, you will get a private link to follow this request.</p>
           <Notice>{action.message}</Notice>
         </form>
       </MobileSheet>
       <section className="response">
-        <div className="panel-heading">
-          <h2>Choose pickup point</h2>
+        <div className="panel-heading citizen-map-heading">
+          <div>
+            <span className="step-label">Pickup location</span>
+            <h2>Tap the map to place your pin</h2>
+          </div>
         </div>
         <MapView pickup={valid ? point : undefined} onPick={pick} />
-        <p className="map-info">Select a point on the map or enter its coordinates.</p>
+        <p className="map-info">Check the pin carefully before sending your request.</p>
       </section>
     </div>
   )
