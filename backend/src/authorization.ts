@@ -1,6 +1,16 @@
+import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { AuthError } from './auth-error.js';
-import { uuid, type Database, type Viewer } from './supabase.js';
+import { requireDatabase, uuid, type Database, type Viewer } from './supabase.js';
+
+export const guestKey = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export function guestKeyHash(key: unknown) {
+  if (typeof key !== 'string' || !guestKey.test(key)) {
+    throw new AuthError('FORBIDDEN');
+  }
+  return createHash('sha256').update(key).digest('hex');
+}
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -64,6 +74,27 @@ export function registerAuthorization(app: FastifyInstance, supabase: Database) 
     }
   }
 
+  async function authorizeGuest(key: unknown, incidentId: string) {
+    const hash = guestKeyHash(key);
+    const [incident] = await requireDatabase(supabase).readRows<{ id: string }>('incidents', {
+      select: 'id', id: `eq.${incidentId.toLowerCase()}`, guest_key_hash: `eq.${hash}`, limit: '1',
+    });
+    if (incident?.id !== incidentId.toLowerCase()) {
+      throw new AuthError('FORBIDDEN');
+    }
+    return null;
+  }
+
+  async function incidentActor(request: FastifyRequest, reply: FastifyReply, incidentId: string) {
+    reply.header('cache-control', 'no-store');
+    const key = request.headers.authorization?.match(/^Guest (.+)$/i);
+    if (key) {
+      return authorizeGuest(key[1], incidentId);
+    }
+    await authenticate(request, reply);
+    return requireViewer(request).id;
+  }
+
   app.get('/auth/me', {
     onRequest: authenticate,
     schema: {
@@ -89,7 +120,7 @@ export function registerAuthorization(app: FastifyInstance, supabase: Database) 
     },
   }, async (request) => requireViewer(request));
 
-  return { authenticate, authenticateToken, requireIncidentRead };
+  return { authenticate, authenticateToken, requireIncidentRead, authorizeGuest, incidentActor };
 }
 
 export type Authorization = ReturnType<typeof registerAuthorization>;

@@ -1,5 +1,9 @@
+import { existsSync } from 'node:fs';
 import { createApp } from './app.js';
 import { listenerSettings } from './config.js';
+
+const localConfig = new URL('../../.env', import.meta.url);
+if (existsSync(localConfig)) process.loadEnvFile(localConfig);
 
 const listener = listenerSettings(process.env);
 const { app } = createApp(process.env, true);

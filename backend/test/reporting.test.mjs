@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import test from 'node:test';
+import { io } from 'socket.io-client';
 import { createApp } from '../dist/app.js';
 
 const project = 'https://report-fixture.example';
@@ -57,7 +60,7 @@ test('report endpoints validate inputs, retain caller ownership and return a pen
   const submit = (payload, requestHeaders = headers) =>
     app.inject({ method: 'POST', url: '/reports', payload, headers: requestHeaders });
 
-  assert.equal((await submit(pickup, {})).statusCode, 401);
+  assert.equal((await submit(pickup, {})).statusCode, 400);
   assert.equal((await submit(pickup, { authorization: headers.authorization })).statusCode, 400);
   assert.equal((await submit({ ...pickup, latitude: 91 })).statusCode, 400);
   assert.equal((await submit({ ...pickup, longitude: null })).statusCode, 400);
@@ -77,4 +80,70 @@ test('report endpoints validate inputs, retain caller ownership and return a pen
   assert.equal((await get(`/reports/${report}`, otherReporter)).statusCode, 404);
   assert.equal((await get(`/incidents/${incident}`, reporter)).json().status, 'REQUESTED');
   assert.equal((await get(`/incidents/${incident}`, otherReporter)).statusCode, 403);
+});
+
+test('guests can report, retry and track only their own incident without an account', { timeout: 10000 }, async (t) => {
+  const key = randomUUID();
+  const hash = createHash('sha256').update(key).digest('hex');
+  let reports = 0;
+  t.mock.method(globalThis, 'fetch', async (target, options) => {
+    const { pathname, searchParams } = new URL(target);
+    if (pathname === '/rest/v1/incidents') {
+      const owned = searchParams.get('id') === `eq.${incident}` && searchParams.get('guest_key_hash') === `eq.${hash}`;
+      return Response.json(!searchParams.has('guest_key_hash') || owned
+        ? [{ id: incident, status: 'REQUESTED' }] : []);
+    }
+    const args = JSON.parse(options.body);
+    if (pathname === '/rest/v1/rpc/create_emergency_report') {
+      assert.equal(args.p_reporter, null);
+      assert.equal(args.p_key, hash);
+      assert.equal(args.p_landmark, '');
+      return Response.json({ reportId: report, incidentId: incident, replayed: reports++ > 0 });
+    }
+    assert.equal(args.p_actor, null);
+    assert.equal(args.p_incident, incident);
+    if (pathname === '/rest/v1/rpc/dispatch_candidates') return Response.json([]);
+    if (pathname === '/rest/v1/rpc/dispatch_step') return Response.json({ outcome: 'AWAITING_PROVIDER' });
+    if (pathname === '/rest/v1/rpc/tracking_snapshot') return Response.json({ incidentId: incident, status: 'REQUESTED' });
+    assert.fail(`Unexpected request ${pathname}`);
+  });
+
+  const { app } = createApp({
+    SUPABASE_URL: project, SUPABASE_PUBLISHABLE_KEY: 'fixture-public', SUPABASE_SECRET_KEY: 'fixture-server',
+  });
+  const address = await app.listen({ host: '127.0.0.1', port: 0 });
+  const socket = io(address, { auth: { guest: key }, transports: ['websocket'], reconnection: false });
+  t.after(async () => {
+    socket.disconnect();
+    await app.close();
+  });
+  const base = `/incidents/${incident}`;
+  const { landmark, ...payload } = pickup;
+  const submit = (headers) => app.inject({ method: 'POST', url: '/reports', payload, headers });
+  assert.equal((await submit({ 'idempotency-key': 'not-a-private-key' })).statusCode, 400);
+  assert.equal((await submit({ 'idempotency-key': key, authorization: 'Bearer invalid' })).statusCode, 401);
+  const first = await submit({ 'idempotency-key': key });
+  assert.equal(first.statusCode, 201);
+  assert.equal(first.json().incidentId, incident);
+  assert.equal((await submit({ 'idempotency-key': key })).statusCode, 200);
+
+  const request = (url, authorization, method = 'GET') =>
+    app.inject({ url, headers: authorization ? { authorization } : {}, method });
+  assert.equal((await request(base)).statusCode, 401);
+  assert.equal((await request(base, `Guest ${randomUUID()}`)).statusCode, 403);
+  assert.equal((await request(`/incidents/${report}`, `Guest ${key}`)).statusCode, 403);
+  const status = await request(base, `Guest ${key}`);
+  assert.equal(status.statusCode, 200);
+  assert.equal(status.headers['cache-control'], 'no-store');
+  assert.equal((await request(base + '/tracking', `Guest ${key}`)).statusCode, 200);
+  assert.equal((await request(base + '/status', `Guest ${key}`, 'POST')).statusCode, 401);
+  assert.equal((await request('/auth/me', `Guest ${key}`)).statusCode, 401);
+
+  if (!socket.connected) await once(socket, 'connect');
+  assert.equal((await socket.timeout(2000).emitWithAck('incident:subscribe', report)).ok, false);
+  assert.equal((await socket.timeout(2000).emitWithAck('hospital:subscribe', incident)).ok, false);
+  assert.equal((await socket.timeout(2000).emitWithAck('incident:subscribe', incident)).ok, true);
+  const update = once(socket, 'incident:update');
+  assert.equal((await request(base + '/dispatch', `Guest ${key}`, 'POST')).statusCode, 200);
+  assert.equal((await update)[0].incidentId, incident);
 });

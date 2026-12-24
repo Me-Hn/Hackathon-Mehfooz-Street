@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import test from 'node:test';
 import { io } from 'socket.io-client';
 import { createApp } from '../dist/app.js';
+import { savedDemoRoute } from '../dist/demo-routes.js';
 import { sampleRoute } from '../dist/tracking.js';
 
 const project = 'https://socket-fixture.example';
@@ -35,6 +36,19 @@ function nextPosition(socket) {
 
 test('sampling follows the route segments and includes the exact endpoints', () => {
   assert.deepEqual(sampleRoute([[0, 0], [1, 0], [1, 1]], 4), [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1]]);
+});
+
+test('a vehicle can run the seeded pickup again after closing at Demo Hospital without OSRM', () => {
+  const pickup = [67.04, 24.88];
+  const hospital = [67.049, 24.887];
+  const outbound = savedDemoRoute(pickup, hospital);
+  const repeatPickup = savedDemoRoute(hospital, pickup);
+
+  assert.equal(repeatPickup.source, 'FIXTURE');
+  assert.deepEqual(repeatPickup.points, outbound.points.slice().reverse());
+  const frames = sampleRoute(repeatPickup.points);
+  assert.deepEqual(frames[0], hospital);
+  assert.deepEqual(frames.at(-1), pickup);
 });
 
 test('two real sockets receive simulated position updates with scoped reconnect and stop', async (t) => {

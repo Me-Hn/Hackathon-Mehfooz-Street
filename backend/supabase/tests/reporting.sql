@@ -34,6 +34,37 @@ end;
 $$;
 reset role;
 
+set local role service_role;
+do $$
+declare
+  guest_hash text := repeat('a', 64);
+  first jsonb;
+  retry jsonb;
+  incident_id uuid;
+  signed_incident_id uuid;
+begin
+  first := public.create_emergency_report(null, guest_hash, 'ROAD_ACCIDENT', 67.03, 24.87, '', null);
+  incident_id := (first->>'incidentId')::uuid;
+  select id into strict signed_incident_id from public.incidents where created_by is not null;
+
+  if not exists (select from public.incidents where id = incident_id and guest_key_hash = guest_hash and created_by is null)
+      or not public.dispatch_scope(null, incident_id, null)
+      or public.dispatch_scope(null, signed_incident_id, null)
+      or not public.tracking_allowed(null, incident_id, false)
+      or public.tracking_allowed(null, incident_id, true)
+      or public.tracking_allowed(null, signed_incident_id, false) then
+    raise exception 'Guest case or its scope is incorrect';
+  end if;
+
+  update public.reports set incident_id = signed_incident_id where id = (first->>'reportId')::uuid;
+  retry := public.create_emergency_report(null, guest_hash, 'ROAD_ACCIDENT', 67.03, 24.87, '', null);
+  if retry->>'replayed' is distinct from 'true' or retry->>'incidentId' is distinct from first->>'incidentId' then
+    raise exception 'Linked guest report replay moved the private link to another case';
+  end if;
+end;
+$$;
+reset role;
+
 set local role authenticated;
 do $$
 begin

@@ -8,7 +8,7 @@ The owner authorized automatic progression after Task 03. A verified step stays 
 | 01_REPOSITORY_AUDIT | APPROVED | — | Owner authorized Task 02 after review. Local and Docker checks passed. |
 | 02_DATABASE | APPROVED | — | Owner authorized Task 03 after review. Local database checks passed. |
 | 03_AUTHORIZATION | REVIEW | — | Six Fastify tests, typecheck, both PostgreSQL migrations and authorization SQL checks passed. |
-| 04_EMERGENCY_REPORTING | REVIEW | — | Fastify report tests and PostgreSQL atomicity, replay and audit checks passed. |
+| 04_EMERGENCY_REPORTING | REVIEW | — | Guest submission, private case access, replay and staff authorization checks passed locally. |
 | 05_DUPLICATE_REPORTS | REVIEW | — | Local PostGIS suggestion, separate review, linking and access checks passed. |
 | 06_DISPATCH | REVIEW | — | Provider fallback, booking conflicts, state history, cancellation and route ranking passed. |
 | 07_REALTIME_TRACKING | REVIEW | — | Two Socket.IO sessions, access denial, reconnect, route fallback, durable position and stop passed. |
@@ -54,6 +54,7 @@ The owner authorized automatic progression after Task 03. A verified step stays 
 - **Contract** — Authenticated citizens can `POST /reports` with an `Idempotency-Key` and a numeric pickup pin. Categories are `MEDICAL`, `ROAD_ACCIDENT`, and `OTHER`. `GET /reports/:id` is owner-scoped. `GET /incidents/:id` uses the incident read guard. New incidents start at `REQUESTED`. The initial status history entry is committed with the report and incident. Dispatch status changes belong to Step 06.
 - **Changed files** — Reporting routes, trusted Supabase RPC client, emergency reporting migration and Fastify/PostgreSQL tests.
 - **Verification** — Build and seven Fastify tests passed under Node's test runner with subprocess isolation disabled for this sandbox. The local PostgreSQL suite passed, including one report, one incident, one audit entry, no assignment, idempotent replay and conflict on key reuse with a different payload.
+- **Guest reporting follow-up** — `POST /reports` accepts a guest-generated UUIDv4 idempotency key. The browser retains it in the private link and sends it as `Authorization: Guest <key>` for that case's read, tracking and dispatch start. The server stores its digest. Guest submissions are limited to 30 per minute per direct client IP. Migration `20261224001000_guest_reporting.sql` was applied to Mehfooz Dev. A rolled-back hosted database test verified guest report creation and retry. The hosted browser flow remains unverified.
 
 ## 05_DUPLICATE_REPORTS
 

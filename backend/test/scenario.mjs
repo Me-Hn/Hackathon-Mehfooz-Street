@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { io } from 'socket.io-client';
 import { createApp } from '../dist/app.js';
 
@@ -221,6 +221,22 @@ try {
   await call(donor, 'GET', '/donor/alerts', 403);
   assert.equal((await call(hospitalStaff, 'POST', `${requestBase}/${blood.id}/close`, 200)).status, 'CLOSED');
   console.log('Private donor consent, matching, response, withdrawal and request closure passed.');
+
+  const guestKey = randomUUID();
+  const guestReport = await app.inject({
+    method: 'POST', url: '/reports', headers: { 'idempotency-key': guestKey },
+    payload: { category: 'MEDICAL', longitude: 67.03, latitude: 24.87 },
+  });
+  assert.equal(guestReport.statusCode, 201, guestReport.body);
+  const guestCase = '/incidents/' + guestReport.json().incidentId;
+  const guestHeaders = { authorization: 'Guest ' + guestKey };
+  assert.equal((await app.inject({ url: guestCase })).statusCode, 401);
+  assert.equal((await app.inject({ url: guestCase, headers: guestHeaders })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'POST', url: guestCase + '/dispatch', headers: guestHeaders })).statusCode, 200);
+  const guestTracking = await app.inject({ url: guestCase + '/tracking', headers: guestHeaders });
+  assert.equal(guestTracking.statusCode, 200, guestTracking.body);
+  assert.equal(guestTracking.json().status, 'SEARCHING');
+  console.log('Guest reporting, private case access, dispatch and tracking passed.');
 } finally {
   for (const socket of sockets) socket.disconnect();
   await app.close();

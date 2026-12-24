@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { Server } from 'socket.io';
-import type { Authorization } from './authorization.js';
+import { guestKeyHash, type Authorization } from './authorization.js';
 import { requireDatabase, uuid, type Database } from './supabase.js';
 
 type UpdateKind = 'STATUS' | 'ASSIGNMENT' | 'POSITION' | 'ROUTE' | 'HANDOFF';
@@ -12,15 +12,23 @@ export function registerRealtime(app: FastifyInstance, auth: Authorization, data
     allowRequest: (request, done) => done(null, !request.headers.origin || origins.includes(request.headers.origin)),
   });
 
-  async function snapshot(token: unknown, incidentId: string) {
-    const viewer = await auth.authenticateToken(token);
-    return requireDatabase(database).rpc('tracking_snapshot', { p_actor: viewer.id, p_incident: incidentId });
+  async function snapshot(token: unknown, guest: unknown, incidentId: string) {
+    const actor = guest === undefined
+      ? (await auth.authenticateToken(token)).id
+      : await auth.authorizeGuest(guest, incidentId);
+    return requireDatabase(database).rpc('tracking_snapshot', { p_actor: actor, p_incident: incidentId });
   }
 
   server.use(async (socket, next) => {
     try {
-      await auth.authenticateToken(socket.handshake.auth.token);
-      socket.data.token = socket.handshake.auth.token;
+      const { token, guest } = socket.handshake.auth;
+      if (guest === undefined) {
+        await auth.authenticateToken(token);
+        socket.data.token = token;
+      } else {
+        guestKeyHash(guest);
+        socket.data.guest = guest;
+      }
       next();
     } catch {
       next(new Error('UNAUTHORIZED'));
@@ -38,7 +46,7 @@ export function registerRealtime(app: FastifyInstance, auth: Authorization, data
       }
       const incidentId = value.toLowerCase();
       try {
-        const state = await snapshot(socket.data.token, incidentId);
+        const state = await snapshot(socket.data.token, socket.data.guest, incidentId);
         if (!socket.connected) {
           return;
         }
@@ -91,13 +99,14 @@ export function registerRealtime(app: FastifyInstance, auth: Authorization, data
     await Promise.allSettled(sockets.map(async (socket) => {
       try {
         if (kind === 'HANDOFF') {
+          if (socket.data.guest !== undefined) return;
           const viewer = await auth.authenticateToken(socket.data.token);
           const handoff = await requireDatabase(database).rpc('handoff_dispatch_view', {
             p_actor: viewer.id, p_incident: incidentId,
           });
           socket.emit('incident:handoff', { incidentId, handoff });
         } else {
-          const state = await snapshot(socket.data.token, incidentId);
+          const state = await snapshot(socket.data.token, socket.data.guest, incidentId);
           socket.emit('incident:update', { incidentId, kind, snapshot: state });
         }
       } catch {

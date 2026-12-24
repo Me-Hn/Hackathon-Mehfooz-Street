@@ -1,6 +1,6 @@
 # Mehfooz database
 
-The approved hosted development project is [Mehfooz Dev](https://supabase.com/dashboard/project/odmgrtsgfizbelkkophq). Its endpoint is `https://odmgrtsgfizbelkkophq.supabase.co`. All nine migrations and the fictional seed are already applied there. Hosted Auth health and anonymous profile access denial have been verified. Configure the backend runtime and provision a demo user before running the authenticated Fastify smoke test.
+The approved hosted development project is [Mehfooz Dev](https://supabase.com/dashboard/project/odmgrtsgfizbelkkophq). Its endpoint is `https://odmgrtsgfizbelkkophq.supabase.co`. The ten migrations through `20261224001000_guest_reporting.sql` and the fictional seed were applied there. A rolled-back hosted database test verified guest report creation and retry. Hosted Auth health and anonymous profile access denial have been verified. Configure the backend runtime and provision a demo user before running the authenticated Fastify smoke test.
 
 Apply the timestamped files in `migrations/` in order on an approved Supabase database. The baseline expects Supabase Auth and creates PostGIS in `extensions` if needed. If PostGIS is already installed in a different schema, the migration stops and rolls back for review. [Supabase PostGIS guide](https://supabase.com/docs/guides/database/extensions/postgis)
 

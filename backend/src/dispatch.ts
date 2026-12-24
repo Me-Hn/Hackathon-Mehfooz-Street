@@ -13,7 +13,7 @@ export function registerDispatch(
   const timeout = Number.isInteger(duration) && duration >= 5 && duration <= 600 ? duration : 45;
   const protectedRoute = { onRequest: auth.authenticate };
 
-  async function step(actor: string, incident: string, offer: string | null, action: string, driver: string | null) {
+  async function step(actor: string | null, incident: string, offer: string | null, action: string, driver: string | null) {
     const db = requireDatabase(database);
     const scope = { p_actor: actor, p_incident: incident, p_offer: offer };
     const ranked = action === 'ACCEPT' ? [] : await router.rankAmbulances(
@@ -27,9 +27,11 @@ export function registerDispatch(
   }
 
   app.post<{ Params: { id: string } }>('/incidents/:id/dispatch', {
-    ...protectedRoute,
     schema: { params: idParams },
-  }, (request) => step(requireViewer(request).id, request.params.id, null, 'START', null));
+  }, async (request, reply) => {
+    const actor = await auth.incidentActor(request, reply, request.params.id);
+    return step(actor, request.params.id, null, 'START', null);
+  });
 
   app.get('/dispatch/offers', protectedRoute, (request) =>
     requireDatabase(database).rpc('dispatch_inbox', { p_actor: requireViewer(request).id }),

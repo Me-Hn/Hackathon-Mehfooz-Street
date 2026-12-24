@@ -4,7 +4,7 @@ Mehfooz is a fictional hackathon demo. Vehicle positions are simulated. OSRM dur
 
 ## Run and verify
 
-Use Node.js 22 or later. From `backend`, run the following commands.
+Use Node.js 22.14 or later. Local startup reads the repository root `.env`. Configure the Supabase URL, publishable key and secret key together. Existing process settings take precedence. From `backend`, run the following commands.
 
 ```sh
 npm ci

@@ -1,14 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { ApiError } from './api-error.js';
 import { AuthError } from './auth-error.js';
-import { requireViewer, type Authorization } from './authorization.js';
+import { guestKey, guestKeyHash, requireViewer, type Authorization } from './authorization.js';
 import { requireDatabase, uuid, type Database } from './supabase.js';
 
 type ReportBody = {
   category: string;
   longitude: number;
   latitude: number;
-  landmark: string;
+  landmark?: string;
   notes?: string;
 };
 
@@ -30,15 +30,36 @@ export const idempotencyHeaders = {
 };
 
 export function registerReporting(app: FastifyInstance, auth: Authorization, database: Database) {
+  let currentMinute = 0;
+  const guestSubmissions = new Map<string, number>();
+
   app.post<{ Body: ReportBody }>('/reports', {
-    onRequest: auth.authenticate,
+    onRequest: async (request, reply) => {
+      reply.header('cache-control', 'no-store');
+      if (request.headers.authorization !== undefined) {
+        await auth.authenticate(request, reply);
+        return;
+      }
+      const second = Math.floor(Date.now() / 1000);
+      const minute = Math.floor(second / 60);
+      if (minute !== currentMinute) {
+        currentMinute = minute;
+        guestSubmissions.clear();
+      }
+      const attempts = guestSubmissions.get(request.ip) ?? 0;
+      if (attempts >= 30) {
+        return reply.header('retry-after', String(60 - second % 60)).code(429)
+          .send({ message: 'Too many reports. Try again shortly.' });
+      }
+      guestSubmissions.set(request.ip, attempts + 1);
+    },
     bodyLimit: 4096,
     schema: {
       headers: idempotencyHeaders,
       body: {
         type: 'object',
         additionalProperties: false,
-        required: ['category', 'longitude', 'latitude', 'landmark'],
+        required: ['category', 'longitude', 'latitude'],
         properties: {
           category: { enum: ['MEDICAL', 'ROAD_ACCIDENT', 'OTHER'] },
           ...coordinates,
@@ -48,18 +69,19 @@ export function registerReporting(app: FastifyInstance, auth: Authorization, dat
       },
     },
   }, async (request, reply) => {
-    const viewer = requireViewer(request);
-    if (viewer.role !== 'CITIZEN') {
+    const viewer = request.viewer;
+    if (viewer && viewer.role !== 'CITIZEN') {
       throw new AuthError('FORBIDDEN');
     }
     const { category, longitude, latitude, notes } = request.body;
-    const landmark = request.body.landmark.trim();
-    if (!landmark) {
+    const landmark = request.body.landmark?.trim() || '';
+    const key = request.headers['idempotency-key'];
+    if (viewer ? !landmark : typeof key !== 'string' || !guestKey.test(key)) {
       throw new ApiError('INVALID_REQUEST');
     }
     const result = await requireDatabase(database).rpc<{ replayed: boolean }>('create_emergency_report', {
-      p_reporter: viewer.id,
-      p_key: request.headers['idempotency-key'],
+      p_reporter: viewer?.id ?? null,
+      p_key: viewer ? key : guestKeyHash(key),
       p_category: category,
       p_longitude: longitude,
       p_latitude: latitude,
@@ -86,10 +108,10 @@ export function registerReporting(app: FastifyInstance, auth: Authorization, dat
   });
 
   app.get<{ Params: { id: string } }>('/incidents/:id', {
-    onRequest: auth.authenticate,
     schema: { params: idParams },
-  }, async (request) => {
-    await auth.requireIncidentRead(request, request.params.id);
+  }, async (request, reply) => {
+    const actor = await auth.incidentActor(request, reply, request.params.id);
+    if (actor !== null) await auth.requireIncidentRead(request, request.params.id);
     const [incident] = await requireDatabase(database).readRows('incidents', {
       select: 'id,category,status,longitude,latitude,created_at',
       id: `eq.${request.params.id}`,

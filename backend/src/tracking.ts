@@ -94,9 +94,10 @@ export function registerTracking(
     timer.timeout = setTimeout(tick, 0).unref();
   }
 
-  app.get<{ Params: { id: string } }>('/incidents/:id/tracking', options, (request) =>
-    requireDatabase(database).rpc('tracking_snapshot', { p_actor: requireViewer(request).id, p_incident: request.params.id }),
-  );
+  app.get<{ Params: { id: string } }>('/incidents/:id/tracking', { schema: options.schema }, async (request, reply) => {
+    const actor = await auth.incidentActor(request, reply, request.params.id);
+    return requireDatabase(database).rpc('tracking_snapshot', { p_actor: actor, p_incident: request.params.id });
+  });
 
   app.post<{ Params: { id: string } }>('/incidents/:id/tracking/simulation', options, async (request) => {
     if (env.DEMO_SIMULATION !== 'true') {

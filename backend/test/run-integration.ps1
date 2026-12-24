@@ -4,7 +4,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$dockerCli = (Get-Command $Docker -CommandType Application).Source
+$dockerCli = (Get-Command $Docker -CommandType Application | Select-Object -First 1).Source
 $oldPath = $env:Path
 $oldDataUrl = $env:MEHFOOZ_SCENARIO_DATA_URL
 $oldJwtKey = $env:MEHFOOZ_SCENARIO_JWT_SECRET
